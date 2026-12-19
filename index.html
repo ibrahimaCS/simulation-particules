@@ -1,0 +1,523 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Simulation de particules 3D · Groupe 4</title>
+<meta name="description" content="Simulateur de particules en 3D écrit en C : forces, objets attracteurs et répulseurs, 7 modes de caméra, rendu vidéo. Projet de groupe de 5 étudiants à l’ENSIIE.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --paper: #eef2f5;
+    --ink: #12263a;
+    --muted: #4c6176;
+    --line: #c3d0db;
+    --cobalt: #2a56d6;
+    --amber: #c9740e;
+    --screen: #0c1c2b;
+    --head: "Bricolage Grotesque", "Segoe UI", system-ui, sans-serif;
+    --body: "Source Serif 4", Georgia, "Times New Roman", serif;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    color: var(--ink);
+    font: 400 1.08rem/1.65 var(--body);
+    background-color: var(--paper);
+    background-image:
+      linear-gradient(rgba(42, 86, 214, .07) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(42, 86, 214, .07) 1px, transparent 1px);
+    background-size: 36px 36px;
+  }
+  a { color: var(--cobalt); text-underline-offset: 3px; }
+  a:focus-visible, summary:focus-visible, video:focus-visible {
+    outline: 3px solid var(--amber); outline-offset: 3px;
+  }
+  h1, h2, h3 { font-family: var(--head); line-height: 1.12; margin: 0; letter-spacing: -.01em; }
+  h2 { font-size: clamp(1.7rem, 3.2vw, 2.4rem); font-weight: 700; margin-bottom: .6em; }
+  h3 { font-size: 1.25rem; font-weight: 700; margin-bottom: .35em; }
+  p { margin: 0 0 1em; max-width: 68ch; }
+  code { font: 500 .92em/1 ui-monospace, "Cascadia Code", Consolas, monospace; background: rgba(18,38,58,.07); padding: .12em .35em; border-radius: 3px; }
+  pre { background: var(--screen); color: #d8e6f5; padding: 1.1rem 1.25rem; border-radius: 4px; overflow-x: auto; font: 400 .9rem/1.55 ui-monospace, Consolas, monospace; margin: 0 0 1.2em; }
+  pre code { background: none; padding: 0; color: inherit; font-size: inherit; }
+
+  .wrap { width: min(1120px, 100% - 2.5rem); margin-inline: auto; }
+  section { padding: clamp(2.8rem, 6vw, 5rem) 0; border-top: 1px solid var(--line); }
+
+  /* ---------- barre du haut ---------- */
+  header.top { padding: 1rem 0; }
+  header.top .wrap { display: flex; flex-wrap: wrap; gap: .6rem 1.8rem; align-items: baseline; justify-content: space-between; }
+  .brand { font: 700 1.05rem var(--head); text-decoration: none; color: var(--ink); }
+  nav { display: flex; flex-wrap: wrap; gap: .3rem 1.4rem; font: 500 .95rem var(--head); }
+  nav a { text-decoration: none; color: var(--muted); }
+  nav a:hover { color: var(--cobalt); }
+
+  /* ---------- hero ---------- */
+  .hero { display: grid; grid-template-columns: 1.05fr .95fr; gap: clamp(1.5rem, 4vw, 3.5rem); align-items: center; padding: clamp(1.5rem, 4vw, 3rem) 0 clamp(2.5rem, 6vw, 4.5rem); }
+  .hero h1 { font-size: clamp(2.4rem, 5.6vw, 4.2rem); font-weight: 700; margin-bottom: .4em; }
+  .hero .lead { font-size: 1.25rem; color: var(--muted); max-width: 40ch; }
+  .hero .actions { display: flex; flex-wrap: wrap; gap: .8rem; margin-top: 1.6rem; }
+  .btn { font: 700 1rem var(--head); text-decoration: none; padding: .75rem 1.3rem; border-radius: 3px; border: 2px solid var(--ink); color: var(--ink); background: transparent; }
+  .btn.main { background: var(--ink); color: #fff; }
+  .btn:hover { border-color: var(--cobalt); color: var(--cobalt); background: #fff; }
+  .btn.main:hover { background: var(--cobalt); color: #fff; }
+  .scope { position: relative; background: var(--screen); border-radius: 4px; padding: .6rem; box-shadow: 0 0 0 1px #20405c, 8px 8px 0 -1px rgba(42,86,214,.25); }
+  .scope canvas { display: block; width: 100%; aspect-ratio: 1; }
+  .scope figcaption { color: #9fb8d0; font: 400 .85rem/1.4 var(--head); padding: .6rem .5rem .3rem; }
+  .scope figcaption code { background: rgba(255,255,255,.1); color: #fff; }
+
+  /* ---------- projet ---------- */
+  .two { display: grid; grid-template-columns: 1.4fr 1fr; gap: clamp(1.5rem, 4vw, 3.5rem); }
+  dl.facts { margin: 0; border-top: 2px solid var(--ink); }
+  dl.facts div { display: grid; grid-template-columns: 8.5rem 1fr; gap: 1rem; padding: .7rem 0; border-bottom: 1px solid var(--line); }
+  dl.facts dt { font: 700 .95rem var(--head); color: var(--muted); }
+  dl.facts dd { margin: 0; }
+
+  /* ---------- fonctionnalités ---------- */
+  .features { display: grid; grid-template-columns: repeat(2, 1fr); gap: 2.2rem clamp(1.5rem, 4vw, 3.5rem); }
+  .features > div { border-left: 3px solid var(--cobalt); padding-left: 1.1rem; }
+  .features ul { margin: 0; padding-left: 1.1rem; }
+  .features li { margin-bottom: .35em; }
+
+  table { border-collapse: collapse; width: 100%; font-size: 1rem; }
+  th, td { text-align: left; padding: .6rem .8rem; border-bottom: 1px solid var(--line); vertical-align: top; }
+  thead th { font: 700 .95rem var(--head); border-bottom: 2px solid var(--ink); color: var(--ink); }
+  .scroll { overflow-x: auto; }
+  kbd { font: 600 .9em ui-monospace, Consolas, monospace; background: #fff; border: 1px solid var(--ink); border-bottom-width: 3px; border-radius: 4px; padding: .05em .45em; }
+
+  /* ---------- résultats (vidéos) ---------- */
+  .run { display: grid; grid-template-columns: 1.25fr 1fr; gap: clamp(1.2rem, 3vw, 2.6rem); align-items: start; padding: 2.4rem 0; border-top: 1px solid var(--line); }
+  .run:first-of-type { border-top: 0; padding-top: 1rem; }
+  .run:nth-of-type(even) { grid-template-columns: 1fr 1.25fr; }
+  .run:nth-of-type(even) figure { order: 2; }
+  .run figure { margin: 0; background: var(--screen); padding: .45rem; border-radius: 4px; }
+  .run video { display: block; width: 100%; height: auto; background: #000; }
+  .run figcaption { color: #9fb8d0; font: 400 .85rem var(--head); padding: .5rem .4rem .2rem; }
+  .run figcaption a { color: #cfe3ff; }
+  .params { margin: .8rem 0 0; display: grid; grid-template-columns: auto 1fr; gap: .25rem 1rem; font-size: .95rem; }
+  .params dt { font: 700 .9rem var(--head); color: var(--muted); }
+  .params dd { margin: 0; }
+  .watch { margin-top: .9rem; padding: .7rem 1rem; background: #fff; border-left: 4px solid var(--amber); }
+  .watch p { margin: 0; }
+
+  /* ---------- maths ---------- */
+  .math { background: #fff; border: 1px solid var(--line); padding: 1.1rem 1.4rem; margin: 1rem 0 1.4rem; font-family: "Cambria Math", "STIX Two Math", var(--body); font-size: 1.12rem; line-height: 1.9; overflow-x: auto; }
+  .math i { font-style: italic; }
+  .math .final { display: inline-block; border: 2px solid var(--ink); padding: .1rem .7rem; margin-top: .3rem; }
+
+  ol.steps { padding-left: 1.3rem; max-width: 70ch; }
+  ol.steps li { margin-bottom: .5em; padding-left: .3rem; }
+
+  .team { list-style: none; padding: 0; margin: 0 0 1.5rem; display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 0; border-top: 2px solid var(--ink); }
+  .team li { padding: 1rem 1rem 1rem 0; border-bottom: 1px solid var(--line); font: 700 1.15rem var(--head); }
+  .team span { display: block; font: 400 .9rem var(--body); color: var(--muted); }
+
+  footer { padding: 2rem 0 3rem; border-top: 1px solid var(--line); color: var(--muted); font-size: .95rem; }
+
+  @media (max-width: 860px) {
+    .hero, .two, .features, .run, .run:nth-of-type(even) { grid-template-columns: 1fr; }
+    .run:nth-of-type(even) figure { order: 0; }
+    dl.facts div { grid-template-columns: 7rem 1fr; }
+  }
+  @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="#top">Simulation de particules · Groupe 4</a>
+    <nav aria-label="Sections">
+      <a href="#projet">Projet</a>
+      <a href="#fonctions">Fonctionnalités</a>
+      <a href="#resultats">Résultats</a>
+      <a href="#controles">Contrôles</a>
+      <a href="#lot-i1">Lot I.1</a>
+      <a href="#utiliser">Utiliser</a>
+      <a href="#equipe">Équipe</a>
+    </nav>
+  </div>
+</header>
+
+<main id="top">
+  <div class="wrap hero">
+    <div>
+      <h1>Des particules, des forces et une caméra, en C.</h1>
+      <p class="lead">Un simulateur 3D écrit de zéro : les particules se repoussent, des objets les attirent ou les chassent, et une caméra filme le tout en vidéo.</p>
+      <p>Projet réalisé par un groupe de cinq étudiants de l’ENSIIE.</p>
+      <div class="actions">
+        <a class="btn main" href="#resultats">Voir les 5 vidéos</a>
+        <a class="btn" href="#utiliser">Lancer le simulateur</a>
+      </div>
+    </div>
+    <figure class="scope" style="margin:0">
+      <canvas id="scope" width="640" height="640" role="img" aria-label="Animation : des particules rebondissent à l’intérieur d’une enceinte circulaire"></canvas>
+      <figcaption>Rebond élastique dans une enceinte circulaire (lot I.1) : à chaque choc, <code>v′ = v − 2(v·n)n</code>.</figcaption>
+    </figure>
+  </div>
+
+  <section id="projet">
+    <div class="wrap two">
+      <div>
+        <h2>Le projet</h2>
+        <p>Le point de départ est simple : des particules qui se déplacent dans une boîte. Au fil des lots de travail, le simulateur est devenu un petit moteur physique en trois dimensions, avec sa propre caméra et son propre rendu d’images.</p>
+        <p>Chaque particule a une masse, une position et une vitesse. À chaque pas de temps, on additionne toutes les forces qui s’exercent sur elle, on en déduit son accélération, puis on avance. Les parois de la boîte renvoient les particules comme un miroir.</p>
+        <p>Le programme ne dessine pas à l’écran : il calcule chaque image, l’écrit dans un fichier, puis <code>ffmpeg</code> assemble les images en vidéo. Les cinq vidéos de cette page ont été produites ainsi.</p>
+      </div>
+      <dl class="facts">
+        <div><dt>Langage</dt><dd>C (C99), sans bibliothèque graphique</dd></div>
+        <div><dt>Rendu</dt><dd>Images PPM / PBM, assemblées avec ffmpeg</dd></div>
+        <div><dt>Interface</dt><dd>Terminal ou page web en PHP</dd></div>
+        <div><dt>Espace</dt><dd>3D : boîte de largeur, hauteur et profondeur réglables</dd></div>
+        <div><dt>Équipe</dt><dd>5 étudiants, travail en groupe sur GitLab</dd></div>
+      </dl>
+    </div>
+  </section>
+
+  <section id="fonctions">
+    <div class="wrap">
+      <h2>Ce que sait faire le simulateur</h2>
+      <div class="features">
+        <div>
+          <h3>Physique</h3>
+          <ul>
+            <li>Dynamique newtonienne : a = ΣF / m, puis intégration d’Euler explicite.</li>
+            <li>Frottement fluide qui freine les particules.</li>
+            <li>Répulsion entre particules voisines, appliquée aux deux particules de la paire (3ᵉ loi de Newton).</li>
+            <li>Rebond miroir sur les six faces de la boîte.</li>
+          </ul>
+        </div>
+        <div>
+          <h3>Objets de l’environnement</h3>
+          <ul>
+            <li>Jusqu’à 5 objets, chacun avec une masse et une position.</li>
+            <li>Attracteurs qui tirent les particules, répulseurs qui les chassent.</li>
+            <li>Placement manuel ou aléatoire.</li>
+          </ul>
+        </div>
+        <div>
+          <h3>Initialisation</h3>
+          <ul>
+            <li>Particules tirées au hasard (lois uniforme, exponentielle, normale, discrète).</li>
+            <li>Ou saisies une par une : position et vitesse.</li>
+            <li>Ou jeu de paramètres par défaut pour un essai rapide.</li>
+          </ul>
+        </div>
+        <div>
+          <h3>Sorties</h3>
+          <ul>
+            <li>Image unique.</li>
+            <li>Animation complète, rendue image par image puis assemblée en vidéo.</li>
+            <li>Mode temps réel avec caméra libre, piloté au clavier.</li>
+          </ul>
+        </div>
+      </div>
+
+      <h3 style="margin-top:3rem">Sept façons de bouger la caméra</h3>
+      <div class="scroll">
+        <table>
+          <thead><tr><th>Mode</th><th>Comportement</th></tr></thead>
+          <tbody>
+            <tr><td><code>CAMERA_STATIC</code></td><td>La caméra ne bouge pas.</td></tr>
+            <tr><td><code>CAMERA_TRANSLATE</code></td><td>Elle avance à vitesse constante dans une direction donnée.</td></tr>
+            <tr><td><code>CAMERA_ORBIT</code></td><td>Elle tourne autour d’un point et le garde toujours dans le champ.</td></tr>
+            <tr><td><code>CAMERA_ROTATE_Z</code></td><td>Elle pivote sur elle-même autour de l’axe vertical Z.</td></tr>
+            <tr><td><code>CAMERA_ROTATE_PHI</code></td><td>Elle pivote autour de son axe horizontal.</td></tr>
+            <tr><td><code>CAMERA_TRACKING</code></td><td>Elle suit une particule choisie, placée derrière elle, avec un lissage pour éviter les à-coups.</td></tr>
+            <tr><td><code>CAMERA_FREE</code></td><td>Elle est pilotée au clavier en temps réel.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <section id="resultats">
+    <div class="wrap">
+      <h2>Les résultats en cinq vidéos</h2>
+      <p>Chaque vidéo montre un scénario différent. Le tableau à côté donne les paramètres utilisés : vous pouvez rejouer la même scène chez vous.</p>
+
+      <article class="run">
+        <figure>
+          <video controls preload="metadata" playsinline>
+            <source src="videos/video1.mp4" type="video/mp4">
+          </video>
+          <figcaption>Vue d’ensemble · <a href="videos/video1.mp4">ouvrir le fichier</a></figcaption>
+        </figure>
+        <div>
+          <h3>1. Vue d’ensemble</h3>
+          <p>Cent particules lancées au hasard dans la boîte, trois objets tirés au sort, et une caméra qui tourne autour de la scène.</p>
+          <dl class="params">
+            <dt>Particules</dt><dd>100, rayon d’interaction 10</dd>
+            <dt>Boîte</dt><dd>100 × 100 × 700</dd>
+            <dt>Temps</dt><dd>250 itérations, dt = 1</dd>
+            <dt>Objets</dt><dd>3, aléatoires</dd>
+            <dt>Caméra</dt><dd>orbite autour de (50, 50, 350)</dd>
+          </dl>
+          <div class="watch"><p>Observez le nuage qui se réorganise autour des attracteurs et des répulseurs pendant que le point de vue change.</p></div>
+        </div>
+      </article>
+
+      <article class="run">
+        <figure>
+          <video controls preload="metadata" playsinline>
+            <source src="videos/video2.mp4" type="video/mp4">
+          </video>
+          <figcaption>Deux particules face à face · <a href="videos/video2.mp4">ouvrir le fichier</a></figcaption>
+        </figure>
+        <div>
+          <h3>2. Deux particules face à face</h3>
+          <p>La scène la plus simple possible, pour voir l’interaction entre particules sans rien d’autre à l’écran. Les deux particules partent l’une vers l’autre sur la même ligne, caméra fixe.</p>
+          <dl class="params">
+            <dt>Particules</dt><dd>2, positions et vitesses saisies à la main</dd>
+            <dt>Départ</dt><dd>(30, 50, 350) vers +x et (70, 50, 350) vers −x</dd>
+            <dt>Temps</dt><dd>120 itérations, dt = 0,5</dd>
+            <dt>Objets</dt><dd>aucun</dd>
+            <dt>Caméra</dt><dd>statique</dd>
+          </dl>
+          <div class="watch"><p>Regardez ce qui se passe quand la distance devient inférieure au rayon d’interaction : la répulsion agit sur les deux particules à la fois.</p></div>
+        </div>
+      </article>
+
+      <article class="run">
+        <figure>
+          <video controls preload="metadata" playsinline>
+            <source src="videos/video3.mp4" type="video/mp4">
+          </video>
+          <figcaption>Attracteur, répulseur et suivi · <a href="videos/video3.mp4">ouvrir le fichier</a></figcaption>
+        </figure>
+        <div>
+          <h3>3. Un attracteur, un répulseur, et une caméra qui suit</h3>
+          <p>Deux objets aux effets opposés agissent sur cinquante particules. La caméra s’attache à la particule numéro 0 et la suit, marquée d’une couleur distincte.</p>
+          <dl class="params">
+            <dt>Particules</dt><dd>50</dd>
+            <dt>Objets</dt><dd>attracteur (masse 5) en (50, 50, 350), répulseur (masse 3) en (80, 20, 450)</dd>
+            <dt>Temps</dt><dd>300 itérations, dt = 1</dd>
+            <dt>Caméra</dt><dd>suivi de la particule 0, à distance 50</dd>
+          </dl>
+          <div class="watch"><p>Suivez la particule colorée : sa trajectoire se courbe vers l’attracteur et s’éloigne du répulseur.</p></div>
+        </div>
+      </article>
+
+      <article class="run">
+        <figure>
+          <video controls preload="metadata" playsinline>
+            <source src="videos/video4.mp4" type="video/mp4">
+          </video>
+          <figcaption>Deux cents particules · <a href="videos/video4.mp4">ouvrir le fichier</a></figcaption>
+        </figure>
+        <div>
+          <h3>4. Forte densité</h3>
+          <p>Le même simulateur avec deux cents particules et cinq objets, pour montrer qu’il tient la charge. La caméra pivote autour de son axe horizontal.</p>
+          <dl class="params">
+            <dt>Particules</dt><dd>200, rayon d’interaction 8</dd>
+            <dt>Objets</dt><dd>5, aléatoires</dd>
+            <dt>Temps</dt><dd>250 itérations, dt = 1</dd>
+            <dt>Caméra</dt><dd>rotation autour de l’axe φ</dd>
+          </dl>
+          <div class="watch"><p>Avec autant de particules, la répulsion mutuelle donne au nuage un aspect plus « fluide » que dans la vidéo 1.</p></div>
+        </div>
+      </article>
+
+      <article class="run">
+        <figure>
+          <video controls preload="metadata" playsinline>
+            <source src="videos/video5.mp4" type="video/mp4">
+          </video>
+          <figcaption>Les contrôles clavier · <a href="videos/video5.mp4">ouvrir le fichier</a></figcaption>
+        </figure>
+        <div>
+          <h3>5. Les contrôles clavier</h3>
+          <p>Le mode caméra libre, touche par touche : avancer, reculer, glisser sur le côté, zoomer, puis tourner autour du point visé. Une légende indique la touche pressée.</p>
+          <dl class="params">
+            <dt>Particules</dt><dd>100, objets aléatoires</dd>
+            <dt>Durée</dt><dd>environ 14 secondes, 30 images par seconde</dd>
+            <dt>Caméra</dt><dd>libre, pilotée au clavier</dd>
+          </dl>
+          <div class="watch"><p>Les touches sont rejouées par un petit programme (<code>demo_controls</code>), ce qui rend la démonstration reproductible.</p></div>
+        </div>
+      </article>
+    </div>
+  </section>
+
+  <section id="controles">
+    <div class="wrap two">
+      <div>
+        <h2>Piloter la caméra au clavier</h2>
+        <p>En mode temps réel (paramètres par défaut), la caméra est libre. Les touches se tapent dans le terminal qui a lancé le programme, pas dans la fenêtre vidéo.</p>
+        <p>Dans la vue par défaut, la caméra regarde vers +Z : <kbd>z</kbd> et <kbd>s</kbd> la font donc avancer et reculer.</p>
+      </div>
+      <div class="scroll">
+        <table>
+          <thead><tr><th>Touche</th><th>Action</th></tr></thead>
+          <tbody>
+            <tr><td><kbd>z</kbd> / <kbd>s</kbd></td><td>avancer / reculer le long de l’axe Z</td></tr>
+            <tr><td><kbd>a</kbd> / <kbd>d</kbd></td><td>déplacement latéral</td></tr>
+            <tr><td><kbd>+</kbd> / <kbd>-</kbd></td><td>zoom avant / arrière</td></tr>
+            <tr><td><kbd>o</kbd></td><td>orbite autour du point visé</td></tr>
+            <tr><td><kbd>q</kbd></td><td>quitter la simulation</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <section id="lot-i1">
+    <div class="wrap">
+      <h2>Lot I.1 : rebondir dans un cercle</h2>
+      <p>La boîte rectangulaire est facile : les parois sont alignées sur les axes, donc la normale est toujours la même. Avec une enceinte circulaire de centre O et de rayon R, la normale change à chaque point d’impact. Il faut trouver où et quand la particule touche la paroi, puis calculer son rebond.</p>
+
+      <h3>Quand et où la particule touche le bord</h3>
+      <p>La trajectoire est <i>p(t) = p + t·v</i>. Elle touche le cercle quand ‖p(t) − O‖² = R², ce qui donne une équation du second degré en t :</p>
+      <div class="math">
+        <i>a</i> = ‖<i>v</i>‖², &nbsp; <i>b</i> = 2 <i>v</i>·(<i>p</i> − <i>O</i>), &nbsp; <i>c</i> = ‖<i>p</i> − <i>O</i>‖² − <i>R</i>²<br>
+        <i>t</i> = (−<i>b</i> + √(<i>b</i>² − 4<i>ac</i>)) / (2<i>a</i>) &nbsp;&nbsp;puis&nbsp;&nbsp; <i>p</i><sub>impact</sub> = <i>p</i> + <i>t</i>·<i>v</i>
+      </div>
+      <p>La particule étant à l’intérieur du cercle, c est négatif : le discriminant est donc strictement positif, et l’on garde la racine positive.</p>
+
+      <h3>Le rebond</h3>
+      <p>La normale au point d’impact est radiale : <i>n</i> = (p<sub>impact</sub> − O) / R. On garde la composante de la vitesse parallèle à la paroi et on inverse la composante normale :</p>
+      <div class="math"><span class="final"><i>v′</i> = <i>v</i> − 2 (<i>v</i>·<i>n</i>) <i>n</i></span></div>
+      <p>Si plusieurs rebonds ont lieu pendant un même pas de temps dt, on enchaîne les chocs en suivant le « temps restant ». La validation a été faite avec un script en R : la particule reste dans le cercle et l’angle d’incidence est égal à l’angle de réflexion. L’animation en haut de cette page utilise exactement cette formule.</p>
+    </div>
+  </section>
+
+  <section id="architecture">
+    <div class="wrap two">
+      <div>
+        <h2>Comment le code est organisé</h2>
+        <p>Le programme est découpé en modules qui ne se connaissent que par leurs en-têtes. Les types sont opaques : on manipule une particule ou une caméra uniquement à travers des fonctions.</p>
+        <p>À chaque pas de temps, l’environnement calcule toutes les forces, met à jour les vitesses, déplace les particules, gère les parois, puis fait avancer la caméra.</p>
+      </div>
+      <div class="scroll">
+        <table>
+          <thead><tr><th>Module</th><th>Rôle</th></tr></thead>
+          <tbody>
+            <tr><td><code>vector</code></td><td>vecteurs 3D, rotations, intersection avec un plan</td></tr>
+            <tr><td><code>particule</code></td><td>position, vitesse, accélération, masse</td></tr>
+            <tr><td><code>environment</code></td><td>boîte, forces, objets, parois, pas de temps</td></tr>
+            <tr><td><code>camera</code></td><td>position, visée, modes de mouvement</td></tr>
+            <tr><td><code>distribution</code></td><td>tirages aléatoires (uniforme, exponentielle, normale, discrète)</td></tr>
+            <tr><td><code>interface</code></td><td>rendu des images et mode temps réel</td></tr>
+            <tr><td><code>input</code></td><td>lecture du clavier sans attendre la touche Entrée</td></tr>
+            <tr><td><code>main</code></td><td>dialogue avec l’utilisateur</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <section id="utiliser">
+    <div class="wrap">
+      <h2>Lancer le simulateur</h2>
+      <p>Il faut un compilateur C, <code>make</code>, <code>ffmpeg</code> et, pour l’interface web, <code>php-cli</code>.</p>
+      <pre><code>sudo apt install build-essential ffmpeg php-cli
+mkdir -p obj bin output
+make
+./bin/Simulation</code></pre>
+      <p>Pour produire une vidéo :</p>
+      <ol class="steps">
+        <li>Lancez <code>./bin/Simulation</code>, répondez <code>0</code> pour saisir vos paramètres.</li>
+        <li>Choisissez la sortie « animation complète » : les images arrivent dans <code>output/</code>.</li>
+        <li>Assemblez-les en vidéo :</li>
+      </ol>
+      <pre><code>ffmpeg -framerate 30 -i output/env-%d.ppm \
+       -c:v libx264 -pix_fmt yuv420p -crf 28 -an video.mp4</code></pre>
+      <p>Pour utiliser l’interface web : <code>make interface</code>, puis ouvrez <code>http://localhost:8000/interface.php</code>.</p>
+    </div>
+  </section>
+
+  <section id="equipe">
+    <div class="wrap">
+      <h2>L’équipe</h2>
+      <p>Ce projet est un travail de groupe de cinq personnes. Le travail a été découpé en lots (physique, caméra, rendu, suivi de particule, cinématique en enceinte circulaire…), chacun confié à un ou plusieurs membres.</p>
+      <ul class="team">
+        <li>Jean François Sagne</li>
+        <li>Khadidiatou Coura Sabaly</li>
+        <li>Alassane Sane</li>
+        <li>Ibrahima Diaby</li>
+        <li>Max Moctar Diop</li>
+      </ul>
+      <p>Projet pédagogique, ENSIIE.</p>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">Simulation de particules · Groupe 4 · ENSIIE. Les vidéos ont été générées par le simulateur lui-même.</div>
+</footer>
+
+<script>
+/* Animation du hero : rebond dans une enceinte circulaire (lot I.1).
+   Chaque choc applique v' = v - 2 (v.n) n avec n la normale radiale. */
+(function () {
+  var canvas = document.getElementById('scope');
+  var ctx = canvas.getContext('2d');
+  var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var size = 640, R = 280, N = 22, parts = [];
+
+  function fit() {
+    var ratio = window.devicePixelRatio || 1;
+    var px = Math.round(canvas.clientWidth * ratio) || size;
+    canvas.width = px; canvas.height = px;
+  }
+
+  for (var i = 0; i < N; i++) {
+    var r = Math.sqrt(Math.random()) * (R - 20);
+    var a = Math.random() * Math.PI * 2;
+    var s = 90 + Math.random() * 110, d = Math.random() * Math.PI * 2;
+    parts.push({ x: r * Math.cos(a), y: r * Math.sin(a), vx: s * Math.cos(d), vy: s * Math.sin(d), trail: [] });
+  }
+
+  function step(dt) {
+    parts.forEach(function (p) {
+      p.x += p.vx * dt; p.y += p.vy * dt;
+      var dist = Math.hypot(p.x, p.y);
+      if (dist >= R) {
+        var nx = p.x / dist, ny = p.y / dist;
+        var dot = p.vx * nx + p.vy * ny;
+        p.vx -= 2 * dot * nx; p.vy -= 2 * dot * ny;
+        p.x = nx * (2 * R - dist); p.y = ny * (2 * R - dist);
+      }
+      p.trail.push([p.x, p.y]);
+      if (p.trail.length > 26) p.trail.shift();
+    });
+  }
+
+  function draw() {
+    var k = canvas.width / size;
+    ctx.setTransform(k, 0, 0, k, canvas.width / 2, canvas.height / 2);
+    ctx.clearRect(-size / 2, -size / 2, size, size);
+    ctx.lineWidth = 3; ctx.strokeStyle = '#2a56d6';
+    ctx.beginPath(); ctx.arc(0, 0, R, 0, Math.PI * 2); ctx.stroke();
+    parts.forEach(function (p, idx) {
+      var tracked = idx === 0;
+      ctx.lineWidth = tracked ? 2.5 : 1.2;
+      ctx.strokeStyle = tracked ? 'rgba(255,179,71,.8)' : 'rgba(207,227,255,.35)';
+      ctx.beginPath();
+      p.trail.forEach(function (q, j) { if (j === 0) ctx.moveTo(q[0], q[1]); else ctx.lineTo(q[0], q[1]); });
+      ctx.stroke();
+      ctx.fillStyle = tracked ? '#ffb347' : '#cfe3ff';
+      ctx.beginPath(); ctx.arc(p.x, p.y, tracked ? 7 : 4.5, 0, Math.PI * 2); ctx.fill();
+    });
+  }
+
+  fit(); window.addEventListener('resize', function () { fit(); draw(); });
+
+  if (reduce) { for (var i2 = 0; i2 < 120; i2++) step(1 / 60); draw(); return; }
+
+  var last = null;
+  function frame(t) {
+    if (last === null) last = t;
+    var dt = Math.min((t - last) / 1000, 0.05); last = t;
+    step(dt); draw();
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
+

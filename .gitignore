@@ -1,0 +1,7 @@
+/*
+!/.gitignore
+!/index.html
+!/README.md
+!/.nojekyll
+!/videos/
+!/videos/*.mp4
