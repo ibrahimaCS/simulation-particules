@@ -126,17 +126,6 @@ ffmpeg -framerate 30 -i output/env-%d.ppm \
 | `make clean` | supprime les objets et l'exécutable |
 | `make fclean` | supprime les images générées |
 
-## Lot I.1 — rebond dans une enceinte circulaire
-
-Pour une particule en `p` avec la vitesse `v` dans un cercle de centre `O` et de rayon `R` :
-
-- instant d'impact : racine positive de `a·t² + b·t + c = 0`, avec `a = ‖v‖²`, `b = 2·v·(p − O)`, `c = ‖p − O‖² − R²` ;
-- point d'impact : `p_impact = p + t·v` ;
-- normale : `n = (p_impact − O) / R` ;
-- rebond élastique : **`v' = v − 2 (v·n) n`**.
-
-Le détail et la validation (script R) sont dans le rapport du lot.
-
 ## Organisation du code
 
 | Module | Rôle |
