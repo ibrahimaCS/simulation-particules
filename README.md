@@ -1,6 +1,6 @@
 # Simulation de particules 3D — Groupe 4
 
-Simulateur de particules en trois dimensions écrit en **C (C99)**. Les particules subissent des forces (frottement, répulsion mutuelle, objets attracteurs et répulseurs), une caméra les filme selon 7 modes de mouvement, et le résultat est rendu en images puis assemblé en vidéo.
+Simulateur de particules en trois dimensions écrit en **C**. Les particules subissent des forces (frottement, répulsion mutuelle, objets attracteurs et répulseurs), une caméra les filme selon 7 modes de mouvement, et le résultat est rendu en images puis assemblé en vidéo.
 
 **Travail de groupe de 5 étudiants de l'ENSIIE.**
 
